@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fc">
+  <meta name="description" content="HR Management — portal terpusat untuk mengakses aplikasi kerja.">
+  <title>HR Management — Application Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <div class="app-frame">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#top" aria-label="HR Management beranda">
+        <span class="brand-mark"><span>HR</span><i></i></span>
+        <span class="brand-copy"><strong>HR Management</strong><small>APPLICATION PORTAL</small></span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        <a class="nav-link active" href="#dashboard" data-nav="dashboard">
+          <span class="nav-icon" data-icon="grid"></span><span>Dashboard</span><span class="nav-indicator"></span>
+        </a>
+        <a class="nav-link" href="#applications" data-nav="applications">
+          <span class="nav-icon" data-icon="layers"></span><span>Semua Aplikasi</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-label">INFORMASI</div>
+      <div class="sidebar-note">
+        <span class="note-icon" data-icon="sparkles"></span>
+        <div><strong>Satu pintu akses</strong><p>Temukan aplikasi kerja dalam satu tempat yang praktis.</p></div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="secure-chip"><span class="secure-dot"></span><span>Portal publik</span><span class="secure-lock" data-icon="globe"></span></div>
+        <div class="sidebar-foot"><span class="mini-brand">HR</span><span>HR Management <small>Portal v1.0</small></span></div>
+      </div>
+    </aside>
+
+    <main class="main-area" id="top">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-mark small"><span>HR</span><i></i></span>
+          <strong>HR Management</strong>
+        </div>
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-sep">/</span><strong>Dashboard</strong></div>
+        <div class="topbar-actions">
+          <div class="today-pill"><span class="today-dot"></span><span id="todayLabel">Memuat tanggal...</span></div>
+          <button class="admin-login-btn" id="adminLoginBtn" type="button">
+            <span class="button-icon" data-icon="shield-user"></span><span id="adminButtonLabel">Login Admin</span>
+          </button>
+          <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Buka menu" aria-expanded="false"><span data-icon="menu"></span></button>
+        </div>
+      </header>
+
+      <section class="hero glass-panel" id="dashboard">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR DIGITAL WORKSPACE</div>
+          <h1>Semua aplikasi kerja,<br><em>dalam satu tempat.</em></h1>
+          <p>Akses berbagai sistem dan aplikasi perusahaan dengan lebih cepat, mudah, dan terorganisir.</p>
+          <a class="hero-link" href="#applications">Jelajahi aplikasi <span data-icon="arrow-down-right"></span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div>
+          <div class="hero-orb"><div class="orb-core"><span>HR</span><small>HUB</small></div></div>
+          <span class="orbit-node node-a" data-icon="grid"></span>
+          <span class="orbit-node node-b" data-icon="briefcase-business"></span>
+          <span class="orbit-node node-c" data-icon="chart-no-axes-combined"></span>
+          <span class="orbit-node node-d" data-icon="users"></span>
+          <span class="hero-spark spark-a"></span><span class="hero-spark spark-b"></span>
+        </div>
+        <div class="hero-bottom-line"></div>
+        <div class="hero-index">01 <span>/</span> PORTAL OVERVIEW</div>
+      </section>
+
+      <section class="stats-row" aria-label="Ringkasan portal">
+        <article class="stat-card glass-panel">
+          <div class="stat-icon stat-blue" data-icon="app-window"></div>
+          <div class="stat-content"><span>Total aplikasi</span><strong id="totalApps">—</strong><small>Terdaftar di portal</small></div>
+          <span class="stat-trend" data-icon="arrow-up-right"></span>
+        </article>
+        <article class="stat-card glass-panel">
+          <div class="stat-icon stat-violet" data-icon="folder-kanban"></div>
+          <div class="stat-content"><span>Kategori</span><strong id="totalCategories">—</strong><small>Kelompok aplikasi</small></div>
+          <span class="stat-trend" data-icon="shapes"></span>
+        </article>
+        <article class="stat-card glass-panel">
+          <div class="stat-icon stat-mint" data-icon="activity"></div>
+          <div class="stat-content"><span>Aplikasi aktif</span><strong id="activeApps">—</strong><small>Siap untuk diakses</small></div>
+          <span class="status-pulse"></span>
+        </article>
+      </section>
+
+      <section class="applications-section" id="applications">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">QUICK ACCESS</div>
+            <h2>Jelajahi aplikasi</h2>
+            <p>Pilih aplikasi yang ingin Anda buka.</p>
+          </div>
+          <div class="section-tools">
+            <label class="search-box" for="searchInput"><span data-icon="search"></span><input id="searchInput" type="search" placeholder="Cari aplikasi..." autocomplete="off"><kbd>⌘ K</kbd></label>
+            <button class="add-app-btn hidden" id="addAppBtn" type="button"><span data-icon="plus"></span><span>Tambah aplikasi</span></button>
+          </div>
+        </div>
+
+        <div class="filter-row" id="filterRow" aria-label="Filter kategori">
+          <button class="filter-chip active" type="button" data-category="all">Semua <span id="allCount">0</span></button>
+        </div>
+
+        <div class="apps-grid" id="appsGrid" aria-live="polite">
+          <div class="loading-state"><span class="loader"></span><span>Menyiapkan dashboard...</span></div>
+        </div>
+        <div class="results-caption" id="resultsCaption"></div>
+      </section>
+
+      <footer class="footer">
+        <div><span class="footer-brand">HR<span>.</span></span><span>© <span id="yearNow"></span> HR Management</span></div>
+        <span class="footer-message"><span class="footer-live-dot"></span> One workspace. Many possibilities.</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Admin login dialog -->
+  <dialog class="modal" id="loginDialog" aria-labelledby="loginTitle">
+    <form class="modal-card login-card" id="loginForm" method="dialog">
+      <button class="modal-close" type="button" data-close="loginDialog" aria-label="Tutup"><span data-icon="x"></span></button>
+      <div class="modal-brand-mark"><span>HR</span></div>
+      <div class="modal-eyebrow">ADMINISTRATOR ACCESS</div>
+      <h2 id="loginTitle">Selamat datang kembali.</h2>
+      <p class="modal-intro">Masuk untuk mengelola daftar aplikasi pada portal HR Management.</p>
+      <div class="form-field"><label for="loginEmail">Email Admin</label><div class="input-wrap"><span data-icon="mail"></span><input id="loginEmail" type="email" placeholder="admin@perusahaan.com" autocomplete="username" required></div></div>
+      <div class="form-field"><label for="loginPassword">Password</label><div class="input-wrap"><span data-icon="lock-keyhole"></span><input id="loginPassword" type="password" placeholder="Masukkan password" autocomplete="current-password" required><button class="password-toggle" id="togglePassword" type="button" aria-label="Tampilkan password"><span data-icon="eye"></span></button></div></div>
+      <div class="login-error" id="loginError" role="alert"></div>
+      <button class="primary-button full-button" id="loginSubmit" type="submit"><span>Masuk sebagai Admin</span><span data-icon="arrow-right"></span></button>
+      <div class="login-foot"><span data-icon="shield-check"></span> Akses khusus administrator portal</div>
+    </form>
+  </dialog>
+
+  <!-- Application create/edit dialog -->
+  <dialog class="modal" id="appDialog" aria-labelledby="appDialogTitle">
+    <form class="modal-card app-form-card" id="appForm" method="dialog">
+      <button class="modal-close" type="button" data-close="appDialog" aria-label="Tutup"><span data-icon="x"></span></button>
+      <div class="modal-eyebrow">PORTAL MANAGEMENT</div>
+      <h2 id="appDialogTitle">Tambah aplikasi</h2>
+      <p class="modal-intro">Isi informasi aplikasi yang akan ditampilkan pada dashboard publik.</p>
+      <input id="appId" type="hidden">
+      <div class="form-field"><label for="appTitle">Nama aplikasi <b>*</b></label><input class="text-input" id="appTitle" type="text" maxlength="60" placeholder="Contoh: HR Information System" required></div>
+      <div class="form-field"><label for="appUrl">URL aplikasi <b>*</b></label><div class="input-wrap"><span data-icon="link-2"></span><input id="appUrl" type="url" placeholder="https://app.perusahaan.com" required></div><small class="field-hint">Gunakan alamat lengkap yang diawali https:// atau http://.</small></div>
+      <div class="form-field"><label for="appDescription">Deskripsi singkat</label><textarea class="text-input textarea-input" id="appDescription" rows="2" maxlength="140" placeholder="Jelaskan fungsi aplikasi secara singkat..."></textarea></div>
+      <div class="form-grid-two">
+        <div class="form-field"><label for="appCategory">Kategori</label><select class="text-input" id="appCategory"><option>Operasional</option><option>Human Resources</option><option>Administrasi</option><option>Keuangan</option><option>Manajemen</option><option>Lainnya</option></select></div>
+        <div class="form-field"><label for="appIcon">Ikon aplikasi</label><select class="text-input" id="appIcon"><option value="grid">Dashboard</option><option value="users">Pengguna</option><option value="factory">Operasional</option><option value="building-2">Gedung</option><option value="clipboard-list">Dokumen</option><option value="chart">Analitik</option><option value="wallet">Keuangan</option><option value="settings">Pengaturan</option><option value="briefcase">Bisnis</option><option value="globe">Web</option></select></div>
+      </div>
+      <div class="form-grid-two form-bottom-row">
+        <div class="form-field"><label for="appAccent">Warna aksen</label><select class="text-input" id="appAccent"><option value="blue">Ocean Blue</option><option value="violet">Soft Violet</option><option value="mint">Fresh Mint</option><option value="amber">Warm Amber</option><option value="rose">Rose Pink</option></select></div>
+        <label class="switch-field" for="appActive"><span><strong>Status aplikasi</strong><small>Tampilkan di dashboard publik</small></span><input id="appActive" type="checkbox" checked><i class="switch-ui"></i></label>
+      </div>
+      <div class="form-error" id="appFormError" role="alert"></div>
+      <div class="modal-actions"><button class="secondary-button" type="button" data-close="appDialog">Batal</button><button class="primary-button" id="saveAppBtn" type="submit"><span>Simpan aplikasi</span><span data-icon="check"></span></button></div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
