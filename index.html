@@ -140,7 +140,7 @@
       <div class="modal-eyebrow">ADMINISTRATOR ACCESS</div>
       <h2 id="loginTitle">Selamat datang kembali.</h2>
       <p class="modal-intro">Masuk untuk mengelola daftar aplikasi pada portal HR Management.</p>
-      <div class="form-field"><label for="loginEmail">Email Admin</label><div class="input-wrap"><span data-icon="mail"></span><input id="loginEmail" type="email" placeholder="admin@perusahaan.com" autocomplete="username" required></div></div>
+      <div class="form-field"><label for="loginUsername">Username Admin</label><div class="input-wrap"><span data-icon="users"></span><input id="loginUsername" type="text" placeholder="Masukkan username Admin" autocomplete="username" maxlength="40" required></div></div>
       <div class="form-field"><label for="loginPassword">Password</label><div class="input-wrap"><span data-icon="lock-keyhole"></span><input id="loginPassword" type="password" placeholder="Masukkan password" autocomplete="current-password" required><button class="password-toggle" id="togglePassword" type="button" aria-label="Tampilkan password"><span data-icon="eye"></span></button></div></div>
       <div class="login-error" id="loginError" role="alert"></div>
       <button class="primary-button full-button" id="loginSubmit" type="submit"><span>Masuk sebagai Admin</span><span data-icon="arrow-right"></span></button>
@@ -172,7 +172,7 @@
     </form>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <iframe id="hrmGasBridgeFrame" name="hrmGasBridgeFrame" title="HR Management Apps Script bridge" aria-hidden="true" style="position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0"></iframe>
   <script src="app.js" defer></script>
 </body>
 </html>
