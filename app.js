@@ -1,18 +1,13 @@
 /*
- * HR Management — Application Portal
+ * HR Management — Frontend
+ * Frontend statis: index.html + style.css + app.js
+ * Backend: Google Apps Script Web App (Code.gs) + Google Sheets.
  *
- * SETUP DATABASE:
- * 1) Create a Supabase project for this portal only.
- * 2) Run the SQL in HR-Management-Supabase-Setup.sql (provided separately).
- * 3) Create an Admin user in Supabase Authentication > Users.
- * 4) Add that user's UUID to public.portal_admins (see the SQL setup notes).
- * 5) Paste the Supabase Project URL and anon/publishable key below.
- *
- * Never put a Supabase service_role key in this file.
+ * Isi APPS_SCRIPT_URL dengan URL deployment Apps Script yang berakhiran /exec.
+ * Tidak memakai Supabase, Firebase, atau Google Sign-In.
  */
 const PORTAL_CONFIG = {
-  SUPABASE_URL: "PASTE_SUPABASE_PROJECT_URL_HERE",
-  SUPABASE_ANON_KEY: "PASTE_SUPABASE_ANON_OR_PUBLISHABLE_KEY_HERE"
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwxPJsZlhRrI5kDFa8Z8SANI5bFIhY8DfC3q_Ek2-gNK6Fbn49hwT11PqdigISfK1p7/exec'
 };
 
 const DEMO_APPS = [
@@ -64,11 +59,12 @@ const ICONS = {
   'layout-grid': '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>'
 };
 
+
 const state = {
-  client: null,
   configured: false,
   isAdmin: false,
-  currentUser: null,
+  username: '',
+  token: '',
   apps: [],
   selectedCategory: 'all',
   searchTerm: '',
@@ -76,6 +72,8 @@ const state = {
   demoMode: false
 };
 
+const SESSION_KEY = 'hrm_admin_session_v1';
+const GAS_FRAME_ID = 'hrmGasBridgeFrame';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -96,10 +94,7 @@ function validHttpUrl(value) {
   } catch { return false; }
 }
 function isConfigured() {
-  return PORTAL_CONFIG.SUPABASE_URL.startsWith('https://') &&
-    PORTAL_CONFIG.SUPABASE_ANON_KEY.length > 20 &&
-    !PORTAL_CONFIG.SUPABASE_URL.includes('PASTE_') &&
-    !PORTAL_CONFIG.SUPABASE_ANON_KEY.includes('PASTE_');
+  return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/i.test(String(PORTAL_CONFIG.APPS_SCRIPT_URL || '').trim());
 }
 function formatToday() {
   return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
@@ -131,12 +126,75 @@ function closeDialog(id) {
   if (dialog?.open) dialog.close();
 }
 
+/*
+ * Komunikasi lintas-domain tanpa Supabase dan tanpa CORS fetch.
+ * Browser mengirim POST form ke Apps Script melalui iframe tersembunyi.
+ * Code.gs mengembalikan hasil dengan postMessage.
+ */
+function getGasFrame() {
+  let frame = document.getElementById(GAS_FRAME_ID);
+  if (!frame) {
+    frame = document.createElement('iframe');
+    frame.id = GAS_FRAME_ID;
+    frame.name = GAS_FRAME_ID;
+    frame.title = 'HR Management Apps Script bridge';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:absolute;width:1px;height:1px;left:-10000px;top:-10000px;border:0;';
+    document.body.appendChild(frame);
+  }
+  return frame;
+}
+function gasRequest(action, values = {}) {
+  if (!state.configured) return Promise.reject(new Error('URL Web App Google Apps Script belum dipasang di app.js.'));
+  const frame = getGasFrame();
+  const requestId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const payload = { requestId, action, ...values };
+
+  return new Promise((resolve, reject) => {
+    let completed = false;
+    const finish = (error, result) => {
+      if (completed) return;
+      completed = true;
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('message', onMessage);
+      form.remove();
+      if (error) reject(error); else resolve(result);
+    };
+    const onMessage = event => {
+      // HtmlService dapat membungkus respons dalam iframe sandbox tambahan,
+      // sehingga event.source tidak selalu sama dengan iframe target.
+      // Request ID acak memastikan hanya respons untuk request aktif yang diterima.
+      const message = event.data;
+      if (!message || message.source !== 'HRM_GAS_BRIDGE' || message.requestId !== requestId) return;
+      finish(null, message.result);
+    };
+    const timeoutId = window.setTimeout(() => finish(new Error('Koneksi ke Apps Script melewati batas waktu. Periksa URL deployment dan akses Anyone.')), 25000);
+    window.addEventListener('message', onMessage);
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = PORTAL_CONFIG.APPS_SCRIPT_URL;
+    form.target = GAS_FRAME_ID;
+    form.style.display = 'none';
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'payload';
+    input.value = JSON.stringify(payload);
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+  });
+}
+
 function renderStats(apps) {
   const active = apps.filter(app => app.is_active !== false);
   $('#totalApps').textContent = apps.length;
   $('#totalCategories').textContent = new Set(active.map(app => app.category || 'Lainnya')).size;
   $('#activeApps').textContent = active.length;
-  $('#allCount').textContent = active.length;
+  // Elemen ini berada di dalam #filterRow yang dibuat ulang oleh renderFilters().
+  // Tetap gunakan guard agar perbedaan markup tidak menghentikan seluruh render dashboard.
+  const allCount = $('#allCount');
+  if (allCount) allCount.textContent = active.length;
 }
 function getVisibleApps() {
   return state.apps.filter(app => {
@@ -152,7 +210,7 @@ function renderFilters() {
   const categories = [...new Set(activeApps.map(app => app.category || 'Lainnya'))].sort((a,b) => a.localeCompare(b, 'id'));
   if (state.selectedCategory !== 'all' && !categories.includes(state.selectedCategory)) state.selectedCategory = 'all';
   const filters = [{ name: 'Semua', key: 'all', count: activeApps.length }, ...categories.map(name => ({ name, key: name, count: activeApps.filter(app => (app.category || 'Lainnya') === name).length }))];
-  $('#filterRow').innerHTML = filters.map(filter => `<button class="filter-chip ${state.selectedCategory === filter.key ? 'active' : ''}" type="button" data-category="${escapeHtml(filter.key)}">${escapeHtml(filter.name)} <span>${filter.count}</span></button>`).join('');
+  $('#filterRow').innerHTML = filters.map(filter => `<button class="filter-chip ${state.selectedCategory === filter.key ? 'active' : ''}" type="button" data-category="${escapeHtml(filter.key)}">${escapeHtml(filter.name)} <span${filter.key === 'all' ? ' id="allCount"' : ''}>${filter.count}</span></button>`).join('');
 }
 function renderCard(app, index) {
   const accent = ['blue','violet','mint','amber','rose'].includes(app.accent) ? app.accent : 'blue';
@@ -193,7 +251,7 @@ function renderApps() {
 }
 function renderAll() {
   document.body.classList.toggle('is-admin', state.isAdmin);
-  $('#adminButtonLabel').textContent = state.isAdmin ? 'Keluar Admin' : 'Login Admin';
+  $('#adminButtonLabel').textContent = state.isAdmin ? `Admin: ${state.username} · Keluar` : 'Login Admin';
   $('#adminLoginBtn .button-icon').innerHTML = icon(state.isAdmin ? 'shield-check' : 'shield-user');
   $('#addAppBtn').classList.toggle('hidden', !state.isAdmin);
   renderFilters();
@@ -201,58 +259,38 @@ function renderAll() {
 }
 
 async function loadApps() {
-  if (!state.configured || !state.client) {
+  if (!state.configured) {
     state.demoMode = true;
     state.isAdmin = false;
     state.apps = DEMO_APPS.map(app => ({ ...app }));
     renderAll();
-    $('#resultsCaption').textContent = 'Pratinjau desain — hubungkan database untuk memuat data portal sebenarnya.';
+    $('#resultsCaption').textContent = 'Pratinjau desain — masukkan URL Web App Apps Script di app.js untuk memuat data portal.';
     return;
   }
   state.loading = true;
   $('#appsGrid').innerHTML = `<div class="loading-state"><span class="loader"></span><span>Memuat daftar aplikasi...</span></div>`;
-  const { data, error } = await state.client.from('portal_apps').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true });
-  state.loading = false;
-  if (error) {
+  try {
+    const result = await gasRequest('getApps', { token: state.token || '' });
+    if (!result?.success) throw new Error(result?.error || 'Apps Script tidak dapat memuat data portal.');
+    state.demoMode = false;
+    state.apps = Array.isArray(result.apps) ? result.apps : [];
+    state.isAdmin = Boolean(result.isAdmin && state.token);
+    if (!state.isAdmin && state.token) {
+      state.token = '';
+      state.username = '';
+      localStorage.removeItem(SESSION_KEY);
+    }
+    renderAll();
+  } catch (error) {
     console.error('Gagal memuat aplikasi:', error);
-    $('#appsGrid').innerHTML = `<div class="empty-state"><span class="empty-state-icon">${icon('circle-alert')}</span><strong>Data portal belum dapat dimuat</strong><p>Periksa koneksi database dan kebijakan akses tabel portal_apps.</p></div>`;
-    return;
-  }
-  state.demoMode = false;
-  state.apps = data || [];
-  renderAll();
-}
-
-async function checkAdmin(user) {
-  if (!user || !state.client) return false;
-  const { data, error } = await state.client.rpc('is_portal_admin');
-  if (error) {
-    console.error('Pemeriksaan admin gagal:', error);
-    return false;
-  }
-  return data === true;
-}
-async function handleAuthState(session) {
-  state.currentUser = session?.user || null;
-  if (!state.currentUser) {
+    state.apps = [];
     state.isAdmin = false;
     renderAll();
-    return;
+    $('#appsGrid').innerHTML = `<div class="empty-state"><span class="empty-state-icon">${icon('circle-alert')}</span><strong>Data portal belum dapat dimuat</strong><p>${escapeHtml(error.message || 'Periksa URL Web App Apps Script dan izin deploy.')}</p></div>`;
+    setIcons($('#appsGrid'));
+  } finally {
+    state.loading = false;
   }
-  const authorized = await checkAdmin(state.currentUser);
-  if (!authorized) {
-    state.isAdmin = false;
-    await state.client.auth.signOut();
-    $('#loginError').textContent = 'Akun berhasil dikenali, tetapi belum memiliki hak Admin portal.';
-    openDialog('loginDialog');
-    renderAll();
-    return;
-  }
-  state.isAdmin = true;
-  closeDialog('loginDialog');
-  renderAll();
-  await loadApps();
-  showToast('Login Admin berhasil. Mode pengelolaan aktif.');
 }
 
 function openAppForm(app = null) {
@@ -272,48 +310,49 @@ function openAppForm(app = null) {
 }
 async function saveApp(event) {
   event.preventDefault();
-  if (!state.isAdmin || !state.client) return;
-  const id = $('#appId').value;
+  if (!state.isAdmin || !state.token) return;
+  const id = $('#appId').value.trim();
   const title = $('#appTitle').value.trim();
   const url = $('#appUrl').value.trim();
   if (!title) { $('#appFormError').textContent = 'Nama aplikasi wajib diisi.'; return; }
   if (!validHttpUrl(url)) { $('#appFormError').textContent = 'URL harus berupa alamat http:// atau https:// yang valid.'; return; }
   const payload = {
+    id,
     title,
     url,
     description: $('#appDescription').value.trim(),
     category: $('#appCategory').value,
     icon: $('#appIcon').value,
     accent: $('#appAccent').value,
-    is_active: $('#appActive').checked,
-    updated_at: new Date().toISOString()
+    is_active: $('#appActive').checked
   };
   const button = $('#saveAppBtn');
   setButtonBusy(button, true, 'Menyimpan...');
-  let result;
-  if (id) result = await state.client.from('portal_apps').update(payload).eq('id', id);
-  else {
-    const maxOrder = state.apps.reduce((max, app) => Math.max(max, Number(app.sort_order) || 0), 0);
-    result = await state.client.from('portal_apps').insert({ ...payload, sort_order: maxOrder + 10 });
+  try {
+    const result = await gasRequest('saveApp', { token: state.token, app: payload });
+    if (!result?.success) throw new Error(result?.error || 'Gagal menyimpan aplikasi.');
+    closeDialog('appDialog');
+    await loadApps();
+    showToast(id ? 'Informasi aplikasi berhasil diperbarui.' : 'Aplikasi baru berhasil ditambahkan.');
+  } catch (error) {
+    console.error('Gagal menyimpan aplikasi:', error);
+    $('#appFormError').textContent = error.message || 'Gagal menyimpan aplikasi.';
+  } finally {
+    setButtonBusy(button, false);
   }
-  setButtonBusy(button, false);
-  if (result.error) {
-    console.error('Gagal menyimpan aplikasi:', result.error);
-    $('#appFormError').textContent = result.error.message.includes('row-level security') ? 'Akses ditolak. Pastikan akun Anda terdaftar sebagai Admin portal.' : `Gagal menyimpan: ${result.error.message}`;
-    return;
-  }
-  closeDialog('appDialog');
-  await loadApps();
-  showToast(id ? 'Informasi aplikasi berhasil diperbarui.' : 'Aplikasi baru berhasil ditambahkan.');
 }
 async function deleteApp(id) {
   const app = state.apps.find(item => String(item.id) === String(id));
   if (!app || !state.isAdmin) return;
   if (!window.confirm(`Hapus card "${app.title}" dari portal?`)) return;
-  const { error } = await state.client.from('portal_apps').delete().eq('id', id);
-  if (error) { showToast(`Gagal menghapus aplikasi: ${error.message}`, 'error'); return; }
-  await loadApps();
-  showToast('Card aplikasi berhasil dihapus.');
+  try {
+    const result = await gasRequest('deleteApp', { token: state.token, appId: id });
+    if (!result?.success) throw new Error(result?.error || 'Gagal menghapus card.');
+    await loadApps();
+    showToast('Card aplikasi berhasil dihapus.');
+  } catch (error) {
+    showToast(error.message || 'Gagal menghapus aplikasi.', 'error');
+  }
 }
 async function moveApp(id, direction) {
   if (!state.isAdmin) return;
@@ -322,59 +361,62 @@ async function moveApp(id, direction) {
   const target = index + direction;
   if (index < 0 || target < 0 || target >= ordered.length) return;
   [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
-  const updates = ordered.map((app, i) => state.client.from('portal_apps').update({ sort_order: (i + 1) * 10 }).eq('id', app.id));
-  const results = await Promise.all(updates);
-  const failed = results.find(result => result.error);
-  if (failed) { showToast(`Urutan belum tersimpan: ${failed.error.message}`, 'error'); return; }
-  await loadApps();
-  showToast('Urutan aplikasi diperbarui.');
+  try {
+    const result = await gasRequest('reorderApps', { token: state.token, orderedIds: ordered.map(app => app.id) });
+    if (!result?.success) throw new Error(result?.error || 'Gagal mengubah urutan card.');
+    await loadApps();
+    showToast('Urutan aplikasi diperbarui.');
+  } catch (error) {
+    showToast(error.message || 'Urutan aplikasi belum tersimpan.', 'error');
+  }
 }
 
 async function onAdminButton() {
   if (state.isAdmin) {
-    const { error } = await state.client.auth.signOut();
-    if (error) { showToast(`Gagal keluar: ${error.message}`, 'error'); return; }
-    state.currentUser = null;
+    try {
+      await gasRequest('logout', { token: state.token });
+    } catch (error) {
+      console.warn('Logout server tidak berhasil:', error);
+    }
+    state.token = '';
+    state.username = '';
     state.isAdmin = false;
+    localStorage.removeItem(SESSION_KEY);
     await loadApps();
     showToast('Anda telah keluar dari akun Admin.');
     return;
   }
   $('#loginError').textContent = '';
-  if (!state.configured) {
-    $('#loginError').textContent = 'Database belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas app.js, lalu siapkan tabel sesuai file SQL setup.';
-  }
+  $('#loginForm').reset();
   openDialog('loginDialog');
-  $('#loginEmail').focus();
+  $('#loginUsername').focus();
 }
 async function submitLogin(event) {
   event.preventDefault();
   $('#loginError').textContent = '';
-  if (!state.configured || !state.client) {
-    $('#loginError').textContent = 'Koneksi database belum diatur. Ikuti langkah setup Supabase pada paket file.';
+  if (!state.configured) {
+    $('#loginError').textContent = 'URL Web App Apps Script belum diatur di bagian APPS_SCRIPT_URL pada app.js.';
     return;
   }
-  const email = $('#loginEmail').value.trim();
+  const username = $('#loginUsername').value.trim();
   const password = $('#loginPassword').value;
   const button = $('#loginSubmit');
   setButtonBusy(button, true, 'Memverifikasi...');
-  const { data, error } = await state.client.auth.signInWithPassword({ email, password });
-  setButtonBusy(button, false);
-  if (error) {
-    $('#loginError').textContent = 'Login gagal. Periksa email dan password Admin Anda.';
-    return;
+  try {
+    const result = await gasRequest('login', { username, password });
+    if (!result?.success || !result.token) throw new Error(result?.error || 'Login gagal. Periksa username dan password.');
+    state.token = result.token;
+    state.username = result.username || username;
+    state.isAdmin = true;
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: state.token, username: state.username }));
+    closeDialog('loginDialog');
+    await loadApps();
+    showToast('Login Admin berhasil.');
+  } catch (error) {
+    $('#loginError').textContent = error.message || 'Login gagal. Periksa username dan password Admin.';
+  } finally {
+    setButtonBusy(button, false);
   }
-  const authorized = await checkAdmin(data.user);
-  if (!authorized) {
-    await state.client.auth.signOut();
-    $('#loginError').textContent = 'Akun ini belum terdaftar sebagai Admin HR Management.';
-    return;
-  }
-  state.currentUser = data.user;
-  state.isAdmin = true;
-  closeDialog('loginDialog');
-  await loadApps();
-  showToast('Login Admin berhasil.');
 }
 
 function setupNavigation() {
@@ -449,40 +491,33 @@ async function init() {
   $('#yearNow').textContent = new Date().getFullYear();
   setupEvents();
   setupNavigation();
-  state.configured = isConfigured() && Boolean(window.supabase?.createClient);
+
+  state.configured = isConfigured();
   if (state.configured) {
-    state.client = window.supabase.createClient(PORTAL_CONFIG.SUPABASE_URL, PORTAL_CONFIG.SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-    const { data: { session } } = await state.client.auth.getSession();
-    if (session?.user) {
-      state.currentUser = session.user;
-      state.isAdmin = await checkAdmin(session.user);
-      if (!state.isAdmin) await state.client.auth.signOut();
-    }
-    state.client.auth.onAuthStateChange((_event, sessionNow) => {
-      window.setTimeout(() => {
-        const user = sessionNow?.user || null;
-        if (!user) {
-          state.currentUser = null;
-          state.isAdmin = false;
-          loadApps();
+    try {
+      const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (saved?.token) {
+        state.token = saved.token;
+        state.username = saved.username || '';
+        const validation = await gasRequest('validate', { token: state.token });
+        if (!validation?.success || !validation.isAdmin) {
+          state.token = '';
+          state.username = '';
+          localStorage.removeItem(SESSION_KEY);
         } else {
-          state.currentUser = user;
-          checkAdmin(user).then(async authorized => {
-            state.isAdmin = authorized;
-            if (!authorized) await state.client.auth.signOut();
-            else { renderAll(); await loadApps(); }
-          });
+          state.username = validation.username || state.username;
+          state.isAdmin = true;
         }
-      }, 0);
-    });
+      }
+    } catch (error) {
+      console.warn('Sesi Admin tidak dapat dipulihkan:', error);
+      state.token = '';
+      state.username = '';
+      state.isAdmin = false;
+      localStorage.removeItem(SESSION_KEY);
+    }
   }
   await loadApps();
-  if (state.demoMode) {
-    const note = document.createElement('div');
-    note.className = 'demo-banner';
-  }
 }
 
 document.addEventListener('DOMContentLoaded', init);
